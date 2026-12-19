@@ -1,216 +1,600 @@
-<!DOCTYPE html>  <html lang="fa" dir="rtl">  
-<head>  
-<meta charset="UTF-8">  
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">  
-<title>آسمانِ زنده</title>  
-<meta name="claude:search" content="یک تجربه‌ی تعاملی تمام‌صفحه: هزاران ذره‌ی نورانی مثل شفق یا کهکشان در جریان‌اند. با لمس و نگه‌داشتن، نیرو جمع می‌شود و با رها کردن، موجی پخش می‌شود و یک نت موسیقی پنتاتونیک پخش می‌شود. چهار پالت رنگی دارد. شبیه ساز موسیقی بصری، هنر مولد و شبیه‌ساز ذرات است.">  
-<link rel="preconnect" href="https://fonts.googleapis.com">  
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;500;800&display=swap" rel="stylesheet">  
-<style>  
-:root{--ink:#07060f;--text:#e9e6ff;--dim:#9a96c4;color-scheme:dark}  
-*{box-sizing:border-box}  
-html,body{height:100%;margin:0;background:var(--ink);overflow:hidden}  
-body{font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;color:var(--text);touch-action:none;-webkit-user-select:none;user-select:none}  
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}  
-.title{  
-  position:fixed;top:calc(18px + env(safe-area-inset-top,0px));right:calc(22px + env(safe-area-inset-right,0px));  
-  font-weight:800;font-size:clamp(20px,4.5vw,30px);letter-spacing:0;text-shadow:0 0 24px rgba(160,140,255,.55);  
-  pointer-events:none;  
-}  
-.hint{  
-  position:fixed;left:0;right:0;top:46%;text-align:center;font-weight:300;font-size:clamp(15px,3.6vw,19px);  
-  color:var(--dim);pointer-events:none;transition:opacity 1.2s ease;padding:0 24px;line-height:1.9;  
-}  
-.hint.gone{opacity:0}  
-.bar{  
-  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));  
-  display:flex;gap:6px;padding:6px;border-radius:999px;max-width:calc(100% - 20px);  
-  background:rgba(14,12,32,.55);border:1px solid rgba(255,255,255,.12);  
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);  
-}  
-.bar button{  
-  display:flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:9px 14px;  
-  background:transparent;color:var(--dim);font:500 14px/1 inherit;font-family:inherit;cursor:pointer;  
-  transition:background .25s,color .25s;white-space:nowrap;  
-}  
-.bar button:hover{color:var(--text)}  
-.bar button[aria-pressed="true"]{background:rgba(255,255,255,.12);color:var(--text)}  
-.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}  
-.dot{width:12px;height:12px;border-radius:50%;flex:none}  
-.sep{width:1px;background:rgba(255,255,255,.14);margin:6px 2px}  
-@media (max-width:480px){.bar button{padding:9px 10px;font-size:13px}.bar .lbl{display:none}.bar .snd .lbl{display:inline}}  
-</style>  
-</head>  
-<body>  
-<canvas id="c" aria-label="آسمان زنده از ذرات نورانی؛ لمس کن و نگه دار، سپس رها کن"></canvas>  
-<div class="title">آسمانِ زنده</div>  
-<div class="hint" id="hint">روی آسمان بزن و نگه دار تا نیرو جمع شود.<br>رها کن تا موج و نوا بسازد.</div>  
-<div class="bar" role="toolbar" aria-label="تنظیمات">  
-  <button class="mode" data-i="0" aria-pressed="true"><span class="dot" style="background:linear-gradient(135deg,#3dffa0,#d04bff)"></span><span class="lbl">شفق</span></button>  
-  <button class="mode" data-i="1" aria-pressed="false"><span class="dot" style="background:linear-gradient(135deg,#ff2d2d,#ffc933)"></span><span class="lbl">گدازه</span></button>  
-  <button class="mode" data-i="2" aria-pressed="false"><span class="dot" style="background:linear-gradient(135deg,#25e6d0,#2a5bff)"></span><span class="lbl">اقیانوس</span></button>  
-  <button class="mode" data-i="3" aria-pressed="false"><span class="dot" style="background:linear-gradient(135deg,#6a5cff,#ff5ec7)"></span><span class="lbl">کهکشان</span></button>  
-  <span class="sep"></span>  
-  <button class="snd" id="snd" aria-pressed="true">🔊 <span class="lbl">صدا</span></button>  
-</div>  <script>  
-(() => {  
-  const cv = document.getElementById("c"), ctx = cv.getContext("2d");  
-  const hint = document.getElementById("hint");  
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;  
-  const PAL = [[140,300],[0,50],[175,235],[250,335]];  
-  const NB = 6, STEPS = [0,2,4,7,9];  
-  let W, H, D, bg = [], mode = 0, soundOn = true, last = performance.now(), lastAct = last;  
-  const holds = new Map(), shocks = [];  
-  let mouse = null;  
-  
-  function resize() {  
-    D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;  
-    cv.width = W * D; cv.height = H * D; ctx.setTransform(D, 0, 0, D, 0, 0);  
-    ctx.fillStyle = "#07060f"; ctx.fillRect(0, 0, W, H);  
-    const n = Math.min(3200, Math.floor(W * H / (reduce ? 900 : 480)));  
-    bg = Array.from({ length: NB }, () => []);  
-    for (let i = 0; i < n; i++) {  
-      const p = { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, px: 0, py: 0 };  
-      p.px = p.x; p.py = p.y; bg[i % NB].push(p);  
-    }  
-  }  
-  addEventListener("resize", resize); resize();  
-  
-  /* صدا */  
-  let ac = null, out = null;  
-  function audio() {  
-    if (ac || !soundOn) return;  
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;  
-    ac = new AC(); out = ac.createGain(); out.gain.value = .5;  
-    const dl = ac.createDelay(1); dl.delayTime.value = .31;  
-    const fb = ac.createGain(); fb.gain.value = .38;  
-    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200;  
-    out.connect(ac.destination); out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(ac.destination);  
-  }  
-  function note(x, y, power) {  
-    if (!soundOn) return; audio(); if (!ac) return; if (ac.state === "suspended") ac.resume();  
-    const idx = Math.floor(Math.min(.999, Math.max(0, x / W)) * 10);  
-    const oct = Math.floor(idx / 5) + (y < H * .35 ? 1 : 0);  
-    const f = 196 * Math.pow(2, (STEPS[idx % 5] + 12 * oct) / 12), t = ac.currentTime;  
-    [["sine", 1, .22], ["triangle", 2.003, .07]].forEach(([type, m, v]) => {  
-      const o = ac.createOscillator(), g = ac.createGain();  
-      o.type = type; o.frequency.value = f * m;  
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * Math.min(1, .35 + power * .4), t + .015);  
-      g.gain.exponentialRampToValueAtTime(.0008, t + 1.9);  
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + 2);  
-    });  
-  }  
-  
-  /* تعامل */  
-  const pos = e => ({ x: e.clientX, y: e.clientY });  
-  cv.addEventListener("pointerdown", e => {  
-    cv.setPointerCapture(e.pointerId);  
-    holds.set(e.pointerId, { ...pos(e), t: performance.now() });  
-    lastAct = performance.now(); hint.classList.add("gone"); audio();  
-  });  
-  cv.addEventListener("pointermove", e => {  
-    const h = holds.get(e.pointerId);  
-    if (h) Object.assign(h, pos(e));  
-    if (e.pointerType === "mouse") mouse = pos(e);  
-    lastAct = performance.now();  
-  });  
-  const release = e => {  
-    const h = holds.get(e.pointerId); if (!h) return;  
-    holds.delete(e.pointerId);  
-    const ch = Math.min((performance.now() - h.t) / 1400, 1);  
-    boom(h.x, h.y, 1 + ch * 2.2);  
-    note(h.x, h.y, ch);  
-  };  
-  cv.addEventListener("pointerup", release);  
-  cv.addEventListener("pointercancel", e => holds.delete(e.pointerId));  
-  cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") mouse = null; });  
-  function boom(x, y, p) { shocks.push({ x, y, r: 0, p }); }  
-  
-  document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => setMode(+b.dataset.i)));  
-  function setMode(i) {  
-    mode = i;  
-    document.querySelectorAll(".mode").forEach((b, k) => b.setAttribute("aria-pressed", k === i));  
-  }  
-  const sndBtn = document.getElementById("snd");  
-  sndBtn.addEventListener("click", () => {  
-    soundOn = !soundOn; sndBtn.setAttribute("aria-pressed", soundOn);  
-    sndBtn.firstChild.textContent = soundOn ? "🔊 " : "🔇 ";  
-    if (soundOn) audio(); else if (ac) ac.suspend();  
-  });  
-  addEventListener("keydown", e => {  
-    if (e.key >= "1" && e.key <= "4") setMode(+e.key - 1);  
-    if (e.key.toLowerCase() === "m") sndBtn.click();  
-  });  
-  
-  /* حلقه‌ی اصلی */  
-  function frame(now) {  
-    const dt = Math.min((now - last) / 16.67, 3); last = now;  
-    const t = now * .00018;  
-  
-    if (now - lastAct > 5500 && !holds.size) {  
-      lastAct = now - 2500;  
-      const x = W * (.15 + Math.random() * .7), y = H * (.2 + Math.random() * .6);  
-      boom(x, y, .7); note(x, y, 0);  
-    }  
-  
-    ctx.globalCompositeOperation = "source-over";  
-    ctx.fillStyle = "rgba(7,6,15,.11)"; ctx.fillRect(0, 0, W, H);  
-    ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = 1.1;  
-  
-    const pts = [...holds.values()]; if (mouse && !holds.size) pts.push({ ...mouse, t: now, hover: true });  
-    const [h0, h1] = PAL[mode];  
-  
-    for (let s = shocks.length - 1; s >= 0; s--) {  
-      shocks[s].r += 11 * dt;  
-      if (shocks[s].r > Math.max(W, H) * .8) shocks.splice(s, 1);  
-    }  
-  
-    for (let b = 0; b < NB; b++) {  
-      ctx.strokeStyle = `hsla(${h0 + (h1 - h0) * b / (NB - 1)},92%,62%,.55)`;  
-      ctx.beginPath();  
-      for (const p of bg[b]) {  
-        const a = (Math.sin(p.x * .0028 + t * 3) + Math.cos(p.y * .0036 - t * 2)) * Math.PI + Math.sin((p.x + p.y) * .002 + t) * 2.2;  
-        p.vx += Math.cos(a) * .055 * dt; p.vy += Math.sin(a) * .055 * dt;  
-  
-        for (const q of pts) {  
-          const dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;  
-          const ch = q.hover ? 0 : Math.min((now - q.t) / 1400, 1), R = q.hover ? 150 : 170 + ch * 140;  
-          if (d2 < R * R) {  
-            const d = Math.sqrt(d2) + 1, f = 1 - d / R;  
-            if (q.hover) { p.vx += (-dy / d) * f * .3 * dt; p.vy += (dx / d) * f * .3 * dt; }  
-            else {  
-              const g = (.9 + ch * 1.8) * f * dt;  
-              p.vx += dx / d * g - dy / d * g * .9; p.vy += dy / d * g + dx / d * g * .9;  
-            }  
-          }  
-        }  
-        for (const s of shocks) {  
-          const dx = p.x - s.x, dy = p.y - s.y, d = Math.sqrt(dx * dx + dy * dy) + 1, k = Math.abs(d - s.r);  
-          if (k < 55) { const f = (1 - k / 55) * s.p * 2.4 * dt; p.vx += dx / d * f; p.vy += dy / d * f; }  
-        }  
-  
-        p.vx *= .945; p.vy *= .945;  
-        p.px = p.x; p.py = p.y; p.x += p.vx * 2.1 * dt; p.y += p.vy * 2.1 * dt;  
-        if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) {  
-          p.x = Math.random() * W; p.y = Math.random() * H; p.px = p.x; p.py = p.y; p.vx = p.vy = 0;  
-        } else { ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); }  
-      }  
-      ctx.stroke();  
-    }  
-  
-    /* حلقه‌ی شارژ */  
-    ctx.globalCompositeOperation = "source-over";  
-    for (const q of holds.values()) {  
-      const ch = Math.min((now - q.t) / 1400, 1), r = 90 * (1 - ch) + 8;  
-      ctx.strokeStyle = `rgba(255,255,255,${.25 + ch * .55})`; ctx.lineWidth = 1.5;  
-      ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 7); ctx.stroke();  
-    }  
-    requestAnimationFrame(frame);  
-  }  
-  requestAnimationFrame(frame);  
-  document.addEventListener("visibilitychange", () => { last = performance.now(); });  
-})();  
-</script>  </body>  
-</html>  
-این کد میخوام استفاده کنم
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b18">
+<title>NEURAL X | مغز مصنوعی</title>
+<style>
+:root{
+ --bg:#080b18;--panel:#111a2d;--line:#263550;
+ --text:#edf4ff;--muted:#91a2bd;
+ --cyan:#53efdf;--purple:#a98bff;--pink:#ff75b9;
+ --green:#62e8a4;--red:#ff6e86;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:
+ radial-gradient(ellipse at 15% 0%,#263b6533,transparent 40%),var(--bg);
+ color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.8
+}
+button,input,select{font:inherit}
+button,select{cursor:pointer}
+button{
+ background:#1b2942;border:1px solid var(--line);color:var(--text);
+ border-radius:11px;padding:9px 13px
+}
+button:hover{background:#293b5c}
+button.primary{background:var(--cyan);color:#061b20;font-weight:bold;border:0}
+button:disabled{opacity:.5;cursor:not-allowed}
+.shell{max-width:1450px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{
+ width:49px;height:49px;border-radius:16px;display:grid;place-items:center;
+ color:var(--cyan);font-size:27px;background:#53efdf18;border:1px solid #53efdf55
+}
+h1{font-size:22px;margin:0}
+.sub{font-size:11px;color:var(--muted)}
+.status{font-size:11px;color:var(--green);border:1px solid #62e8a455;padding:5px 12px;border-radius:30px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:17px;align-items:start}
+.panel{
+ background:linear-gradient(145deg,#142139,#0e1628);
+ border:1px solid var(--line);border-radius:17px;overflow:hidden
+}
+.panel-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.tag{color:var(--cyan);font-size:10px}
+.network-wrap{background:#080e1b;position:relative}
+canvas{display:block;width:100%}
+#network{height:auto;aspect-ratio:1.65}
+.network-foot{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:9px;color:var(--muted);font-size:10px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:5px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.stat{text-align:center;padding:11px 5px}
+.stat+.stat{border-right:1px solid var(--line)}
+.stat small{display:block;color:var(--muted);font-size:10px}
+.stat strong{font-family:monospace;direction:ltr;display:block;color:var(--cyan);font-size:16px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}
+.chart-box{padding:13px}
+.chart-title{font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.chart-title span{font-size:10px;color:var(--muted)}
+.chart-box canvas{height:125px;margin-top:8px}
+.controls{padding:16px}
+h2{font-size:14px;margin:0 0 15px}
+.control{margin-bottom:17px}
+.control label{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:7px}
+output{color:var(--cyan);font-family:monospace;direction:ltr}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+select{width:100%;padding:9px;background:#0a1222;border:1px solid var(--line);color:var(--text);border-radius:10px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.full{width:100%;margin-top:8px}
+.divider{height:1px;background:var(--line);margin:18px 0}
+.info{font-size:10px;color:var(--muted);line-height:2}
+.formula{direction:ltr;text-align:center;padding:10px;background:#080e1b;border:1px solid var(--line);border-radius:9px;color:var(--cyan);font-family:monospace;margin:10px 0;font-size:12px}
+.training{padding:14px;margin-top:15px}
+.training-row{display:flex;justify-content:space-between;gap:10px;font-size:11px}
+.progress{height:7px;background:#26334a;border-radius:10px;overflow:hidden;margin:9px 0}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.log{font-size:10px;color:var(--muted);min-height:25px}
+footer{text-align:center;font-size:10px;color:var(--muted);padding:20px}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.controls h2,.controls .divider,.controls .actions,.controls .full,.controls .info{grid-column:1/-1}}
+@media(max-width:560px){.shell{padding:10px}header{margin:8px 0 15px}h1{font-size:18px}.status{font-size:9px}.charts{grid-template-columns:1fr}.controls{display:block}.stat strong{font-size:13px}.network-foot{gap:8px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+ <div class="brand">
+  <div class="logo">Ψ</div>
+  <div><h1>NEURAL X</h1><div class="sub">ARTIFICIAL BRAIN · INTERACTIVE LABORATORY</div></div>
+ </div>
+ <div class="status" id="systemStatus">● SYSTEM ONLINE</div>
+</header>
+
+<main class="layout">
+<section>
+ <div class="panel">
+  <div class="panel-head">
+   <strong>شبکه عصبی مصنوعی</strong>
+   <span class="tag">LIVE NEURAL ACTIVITY</span>
+  </div>
+  <div class="network-wrap">
+   <canvas id="network" width="1000" height="600"></canvas>
+  </div>
+  <div class="network-foot">
+   <span><i class="dot" style="background:var(--cyan)"></i>فعالیت نورون</span>
+   <span><i class="dot" style="background:var(--purple)"></i>اتصال عصبی</span>
+   <span><i class="dot" style="background:var(--pink)"></i>سیگنال تحریک</span>
+  </div>
+  <div class="stats">
+   <div class="stat"><small>نورون‌های فعال</small><strong id="activeCount">0</strong></div>
+   <div class="stat"><small>شدت پاسخ</small><strong id="response">0.00</strong></div>
+   <div class="stat"><small>فرکانس ورودی</small><strong id="freqStat">5 Hz</strong></div>
+   <div class="stat"><small>زمان آزمایش</small><strong id="elapsed">0.0 s</strong></div>
+  </div>
+ </div>
+
+ <div class="charts">
+  <div class="panel chart-box">
+   <div class="chart-title"><strong>موج ورودی</strong><span>INPUT SIGNAL</span></div>
+   <canvas id="inputChart" width="600" height="180"></canvas>
+  </div>
+  <div class="panel chart-box">
+   <div class="chart-title"><strong>پاسخ شبکه</strong><span>NEURAL RESPONSE</span></div>
+   <canvas id="outputChart" width="600" height="180"></canvas>
+  </div>
+ </div>
+
+ <div class="panel training">
+  <div class="panel-head" style="padding:0 0 10px;border:0">
+   <strong>یادگیری ماشین | BACKPROPAGATION</strong>
+   <span class="tag">XOR TASK</span>
+  </div>
+  <div class="training-row"><span>پیشرفت آموزش</span><strong id="trainPercent">0%</strong></div>
+  <div class="progress"><div id="trainProgress"></div></div>
+  <div class="training-row"><span>خطای شبکه (MSE)</span><strong id="trainLoss">آموزش شروع نشده</strong></div>
+  <div class="log" id="trainLog">برای شروع یادگیری، دکمه آموزش را بزن.</div>
+  <div class="actions">
+   <button class="primary" id="trainBtn">شروع آموزش</button>
+   <button id="resetTrain">بازنشانی یادگیری</button>
+  </div>
+ </div>
+</section>
+
+<aside class="panel controls">
+ <h2>کنترل سیگنال ورودی</h2>
+
+ <div class="control">
+  <label for="waveType">شکل موج</label>
+  <select id="waveType">
+   <option value="sine">سینوسی</option>
+   <option value="square">مربعی</option>
+   <option value="triangle">مثلثی</option>
+   <option value="pulse">پالسی</option>
+  </select>
+ </div>
+
+ <div class="control">
+  <label for="frequency">فرکانس <output id="frequencyOut">5 Hz</output></label>
+  <input id="frequency" type="range" min="1" max="40" value="5" step="1">
+ </div>
+
+ <div class="control">
+  <label for="amplitude">دامنه <output id="amplitudeOut">50%</output></label>
+  <input id="amplitude" type="range" min="1" max="100" value="50">
+ </div>
+
+ <div class="control">
+  <label for="phase">فاز <output id="phaseOut">0°</output></label>
+  <input id="phase" type="range" min="0" max="360" value="0" step="5">
+ </div>
+
+ <div class="control">
+  <label for="duration">مدت تحریک <output id="durationOut">10 s</output></label>
+  <input id="duration" type="range" min="2" max="30" value="10">
+ </div>
+
+ <div class="control">
+  <label for="speed">سرعت نمایش <output id="speedOut">1.0x</output></label>
+  <input id="speed" type="range" min="1" max="30" value="10">
+ </div>
+
+ <div class="divider"></div>
+ <h2>مدیریت آزمایش</h2>
+ <div class="actions">
+  <button class="primary" id="startBtn">شروع تحریک</button>
+  <button id="stopBtn">توقف</button>
+ </div>
+ <button class="full" id="compareBtn">ثبت پاسخ برای مقایسه</button>
+ <button class="full" id="clearCompare">پاک کردن مقایسه</button>
+ <button class="full" id="snapshotBtn">ذخیره تصویر شبکه</button>
+
+ <div class="divider"></div>
+ <h2>تحلیل علمی</h2>
+ <div class="formula">y(t) = A · sin(2πft + φ)</div>
+ <div class="info">
+  <strong style="color:var(--text)">مدل آزمایش:</strong>
+  سیگنال ورودی به‌صورت ریاضی تولید می‌شود و به یک مدل محاسباتی از نورون‌ها اعمال می‌گردد.
+  <br><br>
+  تغییر فعالیت نورون‌ها، نتیجه مدل شبیه‌سازی است و نباید به‌عنوان پاسخ اثبات‌شده مغز انسان به امواج الکترومغناطیسی تعبیر شود.
+ </div>
+</aside>
+</main>
+<footer>NEURAL X · Interactive Neural Network Simulator · JavaScript</footer>
+</div>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const networkCanvas=$("network");
+const nctx=networkCanvas.getContext("2d");
+const inputCanvas=$("inputChart");
+const ictx=inputCanvas.getContext("2d");
+const outputCanvas=$("outputChart");
+const octx=outputCanvas.getContext("2d");
+
+const W=networkCanvas.width,H=networkCanvas.height;
+const layers=[4,8,10,6,3];
+const neurons=[];
+const edges=[];
+let simTime=0,lastTime=0,active=false,raf=0;
+let responseHistory=[],inputHistory=[];
+let comparison=null;
+let trainingTimer=null;
+let trainingEpoch=0,trainingLoss=1;
+let trained=false;
+
+const params={
+ frequency:5,amplitude:50,phase:0,duration:10,
+ speed:1,waveType:"sine"
+};
+
+function sigmoid(x){return 1/(1+Math.exp(-Math.max(-30,Math.min(30,x))))}
+function randomWeight(){return Math.random()*1.4-.7}
+
+const weights=[];
+const biases=[];
+
+for(let l=0;l<layers.length-1;l++){
+ weights[l]=[];
+ biases[l]=[];
+ for(let j=0;j<layers[l+1];j++){
+  weights[l][j]=[];
+  biases[l][j]=randomWeight();
+  for(let i=0;i<layers[l];i++)weights[l][j][i]=randomWeight();
+ }
+}
+
+function makeNetwork(){
+ neurons.length=0;edges.length=0;
+ layers.forEach((count,l)=>{
+  for(let i=0;i<count;i++){
+   const x=100+l*200;
+   const y=95+i*(410/Math.max(1,count-1));
+   neurons.push({layer:l,index:i,x,y,activity:0,phase:Math.random()*6.28});
+  }
+ });
+ for(let l=0;l<layers.length-1;l++){
+  for(let i=0;i<layers[l];i++){
+   for(let j=0;j<layers[l+1];j++){
+    edges.push({
+     from:neurons.find(n=>n.layer===l&&n.index===i),
+     to:neurons.find(n=>n.layer===l+1&&n.index===j),
+     weight:weights[l][j][i]
+    });
+   }
+  }
+ }
+}
+makeNetwork();
+
+function signal(t){
+ const f=params.frequency;
+ const phase=params.phase*Math.PI/180;
+ const z=2*Math.PI*f*t+phase;
+ let v=0;
+ switch(params.waveType){
+  case "square":v=Math.sin(z)>=0?1:-1;break;
+  case "triangle":v=2/Math.PI*Math.asin(Math.sin(z));break;
+  case "pulse":v=((z%(2*Math.PI)+2*Math.PI)%(2*Math.PI))<Math.PI*.5?1:-.2;break;
+  default:v=Math.sin(z);
+ }
+ return v*params.amplitude/100;
+}
+
+function neuralStep(t){
+ const input=signal(t);
+ const f=params.frequency;
+ const phase=params.phase*Math.PI/180;
+
+ neurons.forEach(n=>{
+  if(n.layer===0){
+   const offset=n.index*.55;
+   n.activity=Math.max(0,sigmoid(
+    input*2.2+Math.sin(2*Math.PI*f*t*.08+phase+offset)*.25-0.45
+   ));
+  }else{
+   const prev=neurons.filter(p=>p.layer===n.layer-1);
+   let sum=0;
+   prev.forEach(p=>{
+    const e=edges.find(e=>e.from===p&&e.to===n);
+    sum+=p.activity*(e?e.weight:0);
+   });
+   n.activity=sigmoid(sum*.8+Math.sin(t*2+n.phase)*.08);
+  }
+ });
+ const final=neurons.filter(n=>n.layer===layers.length-1);
+ return final.reduce((a,n)=>a+n.activity,0)/final.length;
+}
+
+function drawNetwork(){
+ nctx.clearRect(0,0,W,H);
+ const bg=nctx.createRadialGradient(W/2,H/2,20,W/2,H/2,600);
+ bg.addColorStop(0,"#17233b");bg.addColorStop(1,"#080e1b");
+ nctx.fillStyle=bg;nctx.fillRect(0,0,W,H);
+
+ edges.forEach(e=>{
+  const intensity=Math.min(1,e.from.activity*.8+e.to.activity*.5);
+  nctx.beginPath();
+  nctx.moveTo(e.from.x,e.from.y);
+  nctx.lineTo(e.to.x,e.to.y);
+  nctx.strokeStyle=`rgba(122,145,205,${.09+intensity*.48})`;
+  nctx.lineWidth=.6+intensity*1.6;
+  nctx.stroke();
+
+  if(active&&intensity>.35){
+   const p=(simTime*.65+e.from.phase)%1;
+   const x=e.from.x+(e.to.x-e.from.x)*p;
+   const y=e.from.y+(e.to.y-e.from.y)*p;
+   nctx.beginPath();nctx.arc(x,y,2.7+intensity*2,0,Math.PI*2);
+   nctx.fillStyle="#ff75b9";nctx.fill();
+  }
+ });
+
+ layers.forEach((count,l)=>{
+  const x=100+l*200;
+  nctx.fillStyle="#91a2bd";
+  nctx.font="16px Tahoma";
+  nctx.textAlign="center";
+  nctx.fillText(["INPUT","LAYER 1","LAYER 2","LAYER 3","OUTPUT"][l],x,40);
+ });
+
+ neurons.forEach(n=>{
+  const a=n.activity;
+  const r=9+a*8;
+  nctx.beginPath();nctx.arc(n.x,n.y,r+7,0,Math.PI*2);
+  nctx.fillStyle=`rgba(83,239,223,${a*.13})`;nctx.fill();
+
+  nctx.beginPath();nctx.arc(n.x,n.y,r,0,Math.PI*2);
+  nctx.fillStyle=`rgb(${Math.round(30+a*45)},${Math.round(65+a*175)},${Math.round(100+a*155)})`;
+  nctx.shadowColor="#53efdf";nctx.shadowBlur=a*18;
+  nctx.fill();nctx.shadowBlur=0;
+  nctx.strokeStyle="#b9fff4";nctx.lineWidth=1;nctx.stroke();
+ });
+}
+
+function drawGraph(canvas,ctx,data,color,label,second=null){
+ const w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle="#080e1b";ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle="#263550";ctx.lineWidth=1;
+ for(let i=0;i<5;i++){
+  const y=i*h/4;
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+ }
+ function plot(values,c){
+  if(values.length<2)return;
+  ctx.beginPath();
+  values.forEach((v,i)=>{
+   const x=i/(values.length-1)*w;
+   const y=h/2-v*h*.38;
+   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle=c;ctx.lineWidth=2;ctx.shadowColor=c;ctx.shadowBlur=7;ctx.stroke();ctx.shadowBlur=0;
+ }
+ plot(data,color);
+ if(second)plot(second,"#ff75b9");
+}
+
+function updateStats(){
+ const activeCount=neurons.filter(n=>n.activity>.55).length;
+ const avg=neurons.reduce((a,n)=>a+n.activity,0)/neurons.length;
+ $("activeCount").textContent=activeCount;
+ $("response").textContent=avg.toFixed(2);
+ $("freqStat").textContent=params.frequency+" Hz";
+ $("elapsed").textContent=simTime.toFixed(1)+" s";
+}
+
+function loop(timestamp){
+ if(!active)return;
+ if(!lastTime)lastTime=timestamp;
+ const dt=Math.min((timestamp-lastTime)/1000,.05);
+ lastTime=timestamp;
+ simTime+=dt*params.speed;
+
+ const response=neuralStep(simTime);
+ inputHistory.push(signal(simTime));
+ responseHistory.push(response);
+ if(inputHistory.length>220){inputHistory.shift();responseHistory.shift()}
+
+ drawNetwork();
+ drawGraph(inputCanvas,ictx,inputHistory,"#53efdf");
+ drawGraph(outputCanvas,octx,responseHistory,"#a98bff",
+  "response",comparison);
+ updateStats();
+
+ if(simTime>=params.duration){
+  active=false;
+  $("systemStatus").textContent="● STIMULATION COMPLETE";
+  $("systemStatus").style.color="var(--green)";
+  $("startBtn").textContent="شروع دوباره";
+  return;
+ }
+ raf=requestAnimationFrame(loop);
+}
+
+function start(){
+ if(active)return;
+ active=true;lastTime=0;
+ $("systemStatus").textContent="● STIMULATION ACTIVE";
+ $("systemStatus").style.color="var(--pink)";
+ $("startBtn").textContent="در حال تحریک...";
+ raf=requestAnimationFrame(loop);
+}
+function stop(){
+ active=false;
+ cancelAnimationFrame(raf);
+ $("systemStatus").textContent="● SYSTEM PAUSED";
+ $("systemStatus").style.color="var(--muted)";
+ $("startBtn").textContent="ادامه تحریک";
+}
+$("startBtn").onclick=start;
+$("stopBtn").onclick=stop;
+
+function resetSimulation(){
+ stop();simTime=0;responseHistory=[];inputHistory=[];
+ neurons.forEach(n=>n.activity=0);
+ drawNetwork();
+ drawGraph(inputCanvas,ictx,[],"#53efdf");
+ drawGraph(outputCanvas,octx,[],"#a98bff");
+ updateStats();
+ $("systemStatus").textContent="● SYSTEM ONLINE";
+ $("startBtn").textContent="شروع تحریک";
+}
+$("stopBtn").addEventListener("dblclick",resetSimulation);
+
+$("compareBtn").onclick=()=>{
+ comparison=responseHistory.slice();
+ $("trainLog").textContent="پاسخ فعلی ثبت شد. برای مقایسه، پارامترها را تغییر بده و دوباره تحریک کن.";
+ drawGraph(outputCanvas,octx,responseHistory,"#a98bff","response",comparison);
+};
+$("clearCompare").onclick=()=>{
+ comparison=null;
+ drawGraph(outputCanvas,octx,responseHistory,"#a98bff");
+};
+
+function syncParams(){
+ Object.keys(params).forEach(key=>{
+  const el=$(key);
+  if(el)params[key]=el.type==="range"?Number(el.value):el.value;
+ });
+ $("frequencyOut").textContent=params.frequency+" Hz";
+ $("amplitudeOut").textContent=params.amplitude+"%";
+ $("phaseOut").textContent=params.phase+"°";
+ $("durationOut").textContent=params.duration+" s";
+ $("speedOut").textContent=(params.speed/10).toFixed(1)+"x";
+}
+["frequency","amplitude","phase","duration","speed","waveType"].forEach(id=>{
+ $(id).addEventListener("input",syncParams);
+ $(id).addEventListener("change",syncParams);
+});
+syncParams();
+
+function forward(input){
+ let a=input.slice();
+ const activations=[a];
+ for(let l=0;l<weights.length;l++){
+  const next=weights[l].map((row,j)=>{
+   let z=biases[l][j];
+   row.forEach((w,i)=>z+=w*a[i]);
+   return sigmoid(z);
+  });
+  a=next;activations.push(a);
+ }
+ return activations;
+}
+
+function trainOne(x,target,lr){
+ const acts=forward(x);
+ let delta=acts[acts.length-1].map((v,i)=>
+  (v-target[i])*v*(1-v)
+ );
+ for(let l=weights.length-1;l>=0;l--){
+  const prev=acts[l];
+  const old=weights[l].map(row=>row.slice());
+  for(let j=0;j<weights[l].length;j++){
+   biases[l][j]-=lr*delta[j];
+   for(let i=0;i<weights[l][j].length;i++){
+    weights[l][j][i]-=lr*delta[j]*prev[i];
+   }
+  }
+  if(l>0){
+   const nextDelta=Array(layers[l]).fill(0);
+   for(let i=0;i<layers[l];i++){
+    let sum=0;
+    for(let j=0;j<delta.length;j++)sum+=old[j][i]*delta[j];
+    nextDelta[i]=sum*acts[l][i]*(1-acts[l][i]);
+   }
+   delta=nextDelta;
+  }
+ }
+ return acts[acts.length-1];
+}
+
+const dataset=[
+ {x:[0,0],y:[0]},
+ {x:[0,1],y:[1]},
+ {x:[1,0],y:[1]},
+ {x:[1,1],y:[0]}
+];
+
+function calculateLoss(){
+ let loss=0;
+ dataset.forEach(d=>{
+  const out=forward(d.x).at(-1)[0];
+  loss+=(out-d.y[0])**2;
+ });
+ return loss/4;
+}
+
+$("trainBtn").onclick=()=>{
+ if(trainingTimer){
+  clearInterval(trainingTimer);trainingTimer=null;
+  $("trainBtn").textContent="ادامه آموزش";
+  $("trainLog").textContent="آموزش موقتاً متوقف شد.";
+  return;
+ }
+ $("trainBtn").textContent="توقف آموزش";
+ $("trainLog").textContent="شبکه در حال یادگیری الگوی XOR است...";
+
+ trainingTimer=setInterval(()=>{
+  for(let i=0;i<15;i++){
+   const d=dataset[Math.floor(Math.random()*dataset.length)];
+   trainOne(d.x,d.y,.65);
+   trainingEpoch++;
+  }
+  trainingLoss=calculateLoss();
+  const percent=Math.min(100,trainingEpoch/3000*100);
+  $("trainPercent").textContent=percent.toFixed(0)+"%";
+  $("trainProgress").style.width=percent+"%";
+  $("trainLoss").textContent=trainingLoss.toFixed(5);
+  $("trainLog").textContent="تعداد تکرار: "+trainingEpoch+" | خطای کمتر نشان‌دهنده یادگیری بهتر است.";
+  trained=true;
+  makeNetwork();
+  if(trainingEpoch>=3000){
+   clearInterval(trainingTimer);trainingTimer=null;
+   $("trainBtn").textContent="آموزش مجدد";
+   $("trainLog").textContent="مرحله آموزشی به پایان رسید. خروجی‌های شبکه در جدول کنسول نمایش داده می‌شوند.";
+   console.table(dataset.map(d=>({
+    input:d.x.join(","),
+    target:d.y[0],
+    output:forward(d.x).at(-1)[0].toFixed(4)
+   })));
+  }
+ },30);
+};
+
+$("resetTrain").onclick=()=>{
+ if(trainingTimer)clearInterval(trainingTimer);
+ trainingTimer=null;trainingEpoch=0;trainingLoss=1;trained=false;
+ for(let l=0;l<weights.length;l++){
+  for(let j=0;j<weights[l].length;j++){
+   biases[l][j]=randomWeight();
+   for(let i=0;i<weights[l][j].length;i++)weights[l][j][i]=randomWeight();
+  }
+ }
+ $("trainPercent").textContent="0%";
+ $("trainProgress").style.width="0%";
+ $("trainLoss").textContent="آموزش شروع نشده";
+ $("trainLog").textContent="وزن‌ها بازنشانی شدند.";
+ $("trainBtn").textContent="شروع آموزش";
+ makeNetwork();
+};
+
+$("snapshotBtn").onclick=()=>{
+ const link=document.createElement("a");
+ link.download="NEURAL-X-network.png";
+ link.href=networkCanvas.toDataURL("image/png");
+ link.click();
+};
+
+drawNetwork();
+drawGraph(inputCanvas,ictx,[],"#53efdf");
+drawGraph(outputCanvas,octx,[],"#a98bff");
+updateStats();
+</script>
+</body>
+</html>
+
