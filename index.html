@@ -2,163 +2,217 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>هالووین 👻</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>آسمانِ زنده</title>
+<meta name="claude:search" content="یک تجربه‌ی تعاملی تمام‌صفحه: هزاران ذره‌ی نورانی مثل شفق یا کهکشان در جریان‌اند. با لمس و نگه‌داشتن، نیرو جمع می‌شود و با رها کردن، موجی پخش می‌شود و یک نت موسیقی پنتاتونیک پخش می‌شود. چهار پالت رنگی دارد. شبیه ساز موسیقی بصری، هنر مولد و شبیه‌ساز ذرات است.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg1:#38200c;--bg2:#100804;--orange:#ff8c20;--soft:#ffd4a2;--red:#d92b16;--dark-red:#a00000}
+:root{--ink:#07060f;--text:#e9e6ff;--dim:#9a96c4;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{height:100%}
-body{
-  margin:0;overflow:hidden;
-  background:radial-gradient(circle,var(--bg1),var(--bg2) 65%,#000);
-  color:var(--orange);font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;text-align:center;
-  display:grid;place-items:center;
+html,body{height:100%;margin:0;background:var(--ink);overflow:hidden}
+body{font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;color:var(--text);touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.title{
+  position:fixed;top:calc(18px + env(safe-area-inset-top,0px));right:calc(22px + env(safe-area-inset-right,0px));
+  font-weight:800;font-size:clamp(20px,4.5vw,30px);letter-spacing:0;text-shadow:0 0 24px rgba(160,140,255,.55);
+  pointer-events:none;
 }
-.container{position:relative;z-index:2;padding:25px;max-width:560px}
-h1{font-size:clamp(22px,6vw,32px);text-shadow:0 0 20px orange;margin:0 0 10px}
-.ghost{font-size:100px;animation:float 2s infinite ease-in-out;display:inline-block}
-@keyframes float{50%{transform:translateY(-18px) rotate(5deg)}}
-.pumpkin{font-size:60px;margin:10px 0}
-p{color:var(--soft);line-height:2;min-height:2em;margin:8px 0 14px}
-button{
-  padding:14px 26px;border:0;border-radius:15px;
-  background:var(--red);color:#fff;font:inherit;font-size:17px;
-  margin:8px;cursor:pointer;box-shadow:0 0 20px #ff4b00;
-  transition:transform .15s,box-shadow .15s;
+.hint{
+  position:fixed;left:0;right:0;top:46%;text-align:center;font-weight:300;font-size:clamp(15px,3.6vw,19px);
+  color:var(--dim);pointer-events:none;transition:opacity 1.2s ease;padding:0 24px;line-height:1.9;
 }
-button:hover{transform:scale(1.05)}
-button:active{transform:scale(.97)}
-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
-#stop{background:var(--dark-red)}
-.container.active{animation:shake .15s infinite}
-@keyframes shake{
-  0%{transform:translate(0)}
-  25%{transform:translate(2px,-1px)}
-  50%{transform:translate(-2px,1px)}
-  75%{transform:translate(1px,2px)}
+.hint.gone{opacity:0}
+.bar{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  display:flex;gap:6px;padding:6px;border-radius:999px;max-width:calc(100% - 20px);
+  background:rgba(14,12,32,.55);border:1px solid rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
 }
-.fog{
-  position:fixed;bottom:0;left:0;width:200%;height:130px;
-  background:radial-gradient(ellipse,rgba(119,119,119,.25),transparent 70%);
-  animation:fog 8s linear infinite;pointer-events:none;
+.bar button{
+  display:flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:9px 14px;
+  background:transparent;color:var(--dim);font:500 14px/1 inherit;font-family:inherit;cursor:pointer;
+  transition:background .25s,color .25s;white-space:nowrap;
 }
-@keyframes fog{to{transform:translateX(40%)}}
-@media (prefers-reduced-motion:reduce){
-  .ghost,.fog,.container.active{animation:none}
-}
+.bar button:hover{color:var(--text)}
+.bar button[aria-pressed="true"]{background:rgba(255,255,255,.12);color:var(--text)}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.sep{width:1px;background:rgba(255,255,255,.14);margin:6px 2px}
+@media (max-width:480px){.bar button{padding:9px 10px;font-size:13px}.bar .lbl{display:none}.bar .snd .lbl{display:inline}}
 </style>
 </head>
 <body>
-<div class="fog" aria-hidden="true"></div>
-<main class="container" id="box">
-  <h1>🎃 به دنیای تاریکی خوش آمدی 🎃</h1>
-  <div class="ghost" aria-hidden="true">👻</div>
-  <div class="pumpkin" aria-hidden="true">🎃 🕷️ 🎃</div>
-  <p id="message" aria-live="polite">آماده‌ای؟ ...</p>
-  <button id="start" type="button">شروع صدا 👻</button>
-  <br>
-  <button id="stop" type="button" disabled>نجاتم بده! 🛑</button>
-</main>
+<canvas id="c" aria-label="آسمان زنده از ذرات نورانی؛ لمس کن و نگه دار، سپس رها کن"></canvas>
+<div class="title">آسمانِ زنده</div>
+<div class="hint" id="hint">روی آسمان بزن و نگه دار تا نیرو جمع شود.<br>رها کن تا موج و نوا بسازد.</div>
+<div class="bar" role="toolbar" aria-label="تنظیمات">
+  <button class="mode" data-i="0" aria-pressed="true"><span class="dot" style="background:linear-gradient(135deg,#3dffa0,#d04bff)"></span><span class="lbl">شفق</span></button>
+  <button class="mode" data-i="1" aria-pressed="false"><span class="dot" style="background:linear-gradient(135deg,#ff2d2d,#ffc933)"></span><span class="lbl">گدازه</span></button>
+  <button class="mode" data-i="2" aria-pressed="false"><span class="dot" style="background:linear-gradient(135deg,#25e6d0,#2a5bff)"></span><span class="lbl">اقیانوس</span></button>
+  <button class="mode" data-i="3" aria-pressed="false"><span class="dot" style="background:linear-gradient(135deg,#6a5cff,#ff5ec7)"></span><span class="lbl">کهکشان</span></button>
+  <span class="sep"></span>
+  <button class="snd" id="snd" aria-pressed="true">🔊 <span class="lbl">صدا</span></button>
+</div>
 
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
-  const box = $("box"), msg = $("message"), startBtn = $("start"), stopBtn = $("stop");
-  const synth = window.speechSynthesis;
-  const AC = window.AudioContext || window.webkitAudioContext;
+  const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+  const hint = document.getElementById("hint");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAL = [[140,300],[0,50],[175,235],[250,335]];
+  const NB = 6, STEPS = [0,2,4,7,9];
+  let W, H, D, bg = [], mode = 0, soundOn = true, last = performance.now(), lastAct = last;
+  const holds = new Map(), shocks = [];
+  let mouse = null;
 
-  let running = false, timer = null, voice = null, audio = null;
+  function resize() {
+    D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * D; cv.height = H * D; ctx.setTransform(D, 0, 0, D, 0, 0);
+    ctx.fillStyle = "#07060f"; ctx.fillRect(0, 0, W, H);
+    const n = Math.min(3200, Math.floor(W * H / (reduce ? 900 : 480)));
+    bg = Array.from({ length: NB }, () => []);
+    for (let i = 0; i < n; i++) {
+      const p = { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, px: 0, py: 0 };
+      p.px = p.x; p.py = p.y; bg[i % NB].push(p);
+    }
+  }
+  addEventListener("resize", resize); resize();
 
-  /* انتخاب صدای فارسی؛ اگر نبود، صدای پیش‌فرض */
-  const pickVoice = () => {
-    if (!synth) return;
-    const list = synth.getVoices();
-    voice = list.find(v => v.lang.toLowerCase().startsWith("fa")) || null;
-  };
-  if (synth) {
-    pickVoice();
-    synth.addEventListener("voiceschanged", pickVoice);
+  /* صدا */
+  let ac = null, out = null;
+  function audio() {
+    if (ac || !soundOn) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = new AC(); out = ac.createGain(); out.gain.value = .5;
+    const dl = ac.createDelay(1); dl.delayTime.value = .31;
+    const fb = ac.createGain(); fb.gain.value = .38;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200;
+    out.connect(ac.destination); out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(ac.destination);
+  }
+  function note(x, y, power) {
+    if (!soundOn) return; audio(); if (!ac) return; if (ac.state === "suspended") ac.resume();
+    const idx = Math.floor(Math.min(.999, Math.max(0, x / W)) * 10);
+    const oct = Math.floor(idx / 5) + (y < H * .35 ? 1 : 0);
+    const f = 196 * Math.pow(2, (STEPS[idx % 5] + 12 * oct) / 12), t = ac.currentTime;
+    [["sine", 1, .22], ["triangle", 2.003, .07]].forEach(([type, m, v]) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * Math.min(1, .35 + power * .4), t + .015);
+      g.gain.exponentialRampToValueAtTime(.0008, t + 1.9);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 2);
+    });
   }
 
-  /* صدای زمینه‌ی ترسناک با Web Audio (بدون فایل خارجی) */
-  const startDrone = () => {
-    if (!AC || audio) return;
-    try {
-      const ctx = new AC();
-      const gain = ctx.createGain();
-      gain.gain.value = 0.05;
-      gain.connect(ctx.destination);
-      const oscs = [55, 58.3].map(f => {
-        const o = ctx.createOscillator();
-        o.type = "sawtooth";
-        o.frequency.value = f;
-        o.connect(gain);
-        o.start();
-        return o;
-      });
-      audio = { ctx, oscs };
-    } catch (e) { audio = null; }
+  /* تعامل */
+  const pos = e => ({ x: e.clientX, y: e.clientY });
+  cv.addEventListener("pointerdown", e => {
+    cv.setPointerCapture(e.pointerId);
+    holds.set(e.pointerId, { ...pos(e), t: performance.now() });
+    lastAct = performance.now(); hint.classList.add("gone"); audio();
+  });
+  cv.addEventListener("pointermove", e => {
+    const h = holds.get(e.pointerId);
+    if (h) Object.assign(h, pos(e));
+    if (e.pointerType === "mouse") mouse = pos(e);
+    lastAct = performance.now();
+  });
+  const release = e => {
+    const h = holds.get(e.pointerId); if (!h) return;
+    holds.delete(e.pointerId);
+    const ch = Math.min((performance.now() - h.t) / 1400, 1);
+    boom(h.x, h.y, 1 + ch * 2.2);
+    note(h.x, h.y, ch);
   };
-  const stopDrone = () => {
-    if (!audio) return;
-    try { audio.oscs.forEach(o => o.stop()); audio.ctx.close(); } catch (e) {}
-    audio = null;
-  };
+  cv.addEventListener("pointerup", release);
+  cv.addEventListener("pointercancel", e => holds.delete(e.pointerId));
+  cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") mouse = null; });
+  function boom(x, y, p) { shocks.push({ x, y, r: 0, p }); }
 
-  const lines = ["آدمشو...", "آدمشو... آدمشو...", "اینجا کسی هست؟"];
+  document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => setMode(+b.dataset.i)));
+  function setMode(i) {
+    mode = i;
+    document.querySelectorAll(".mode").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+  }
+  const sndBtn = document.getElementById("snd");
+  sndBtn.addEventListener("click", () => {
+    soundOn = !soundOn; sndBtn.setAttribute("aria-pressed", soundOn);
+    sndBtn.firstChild.textContent = soundOn ? "🔊 " : "🔇 ";
+    if (soundOn) audio(); else if (ac) ac.suspend();
+  });
+  addEventListener("keydown", e => {
+    if (e.key >= "1" && e.key <= "4") setMode(+e.key - 1);
+    if (e.key.toLowerCase() === "m") sndBtn.click();
+  });
 
-  const speak = () => {
-    if (!running || !synth) return;
-    const u = new SpeechSynthesisUtterance(lines[Math.floor(Math.random() * lines.length)]);
-    u.lang = "fa-IR";
-    if (voice) u.voice = voice;
-    u.rate = 0.72;
-    u.pitch = 0.55;
-    u.volume = 0.65;
-    u.onend = () => { if (running) timer = setTimeout(speak, 700); };
-    u.onerror = e => {
-      if (!running || e.error === "canceled" || e.error === "interrupted") return;
-      timer = setTimeout(speak, 1500);
-    };
-    synth.speak(u);
-  };
+  /* حلقه‌ی اصلی */
+  function frame(now) {
+    const dt = Math.min((now - last) / 16.67, 3); last = now;
+    const t = now * .00018;
 
-  const start = () => {
-    if (running) return;
-    running = true;
-    box.classList.add("active");
-    startBtn.disabled = true;
-    stopBtn.disabled = false;
-    stopBtn.focus();
-    msg.textContent = "آدمشو... آدمشو... 👻";
-    startDrone();
-    if (synth) {
-      synth.cancel();
-      speak();
-    } else {
-      msg.textContent = "مرورگرت صدای گفتار ندارد، ولی صدای ترسناک پخش می‌شود 👻";
+    if (now - lastAct > 5500 && !holds.size) {
+      lastAct = now - 2500;
+      const x = W * (.15 + Math.random() * .7), y = H * (.2 + Math.random() * .6);
+      boom(x, y, .7); note(x, y, 0);
     }
-  };
 
-  const stop = () => {
-    if (!running) return;
-    running = false;
-    clearTimeout(timer);
-    if (synth) synth.cancel();
-    stopDrone();
-    box.classList.remove("active");
-    startBtn.disabled = false;
-    stopBtn.disabled = true;
-    startBtn.focus();
-    msg.textContent = "فعلاً نجات پیدا کردی! 🎃";
-  };
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "rgba(7,6,15,.11)"; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = 1.1;
 
-  startBtn.addEventListener("click", start);
-  stopBtn.addEventListener("click", stop);
-  document.addEventListener("keydown", e => { if (e.key === "Escape") stop(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
-  window.addEventListener("pagehide", stop);
+    const pts = [...holds.values()]; if (mouse && !holds.size) pts.push({ ...mouse, t: now, hover: true });
+    const [h0, h1] = PAL[mode];
+
+    for (let s = shocks.length - 1; s >= 0; s--) {
+      shocks[s].r += 11 * dt;
+      if (shocks[s].r > Math.max(W, H) * .8) shocks.splice(s, 1);
+    }
+
+    for (let b = 0; b < NB; b++) {
+      ctx.strokeStyle = `hsla(${h0 + (h1 - h0) * b / (NB - 1)},92%,62%,.55)`;
+      ctx.beginPath();
+      for (const p of bg[b]) {
+        const a = (Math.sin(p.x * .0028 + t * 3) + Math.cos(p.y * .0036 - t * 2)) * Math.PI + Math.sin((p.x + p.y) * .002 + t) * 2.2;
+        p.vx += Math.cos(a) * .055 * dt; p.vy += Math.sin(a) * .055 * dt;
+
+        for (const q of pts) {
+          const dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
+          const ch = q.hover ? 0 : Math.min((now - q.t) / 1400, 1), R = q.hover ? 150 : 170 + ch * 140;
+          if (d2 < R * R) {
+            const d = Math.sqrt(d2) + 1, f = 1 - d / R;
+            if (q.hover) { p.vx += (-dy / d) * f * .3 * dt; p.vy += (dx / d) * f * .3 * dt; }
+            else {
+              const g = (.9 + ch * 1.8) * f * dt;
+              p.vx += dx / d * g - dy / d * g * .9; p.vy += dy / d * g + dx / d * g * .9;
+            }
+          }
+        }
+        for (const s of shocks) {
+          const dx = p.x - s.x, dy = p.y - s.y, d = Math.sqrt(dx * dx + dy * dy) + 1, k = Math.abs(d - s.r);
+          if (k < 55) { const f = (1 - k / 55) * s.p * 2.4 * dt; p.vx += dx / d * f; p.vy += dy / d * f; }
+        }
+
+        p.vx *= .945; p.vy *= .945;
+        p.px = p.x; p.py = p.y; p.x += p.vx * 2.1 * dt; p.y += p.vy * 2.1 * dt;
+        if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) {
+          p.x = Math.random() * W; p.y = Math.random() * H; p.px = p.x; p.py = p.y; p.vx = p.vy = 0;
+        } else { ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); }
+      }
+      ctx.stroke();
+    }
+
+    /* حلقه‌ی شارژ */
+    ctx.globalCompositeOperation = "source-over";
+    for (const q of holds.values()) {
+      const ch = Math.min((now - q.t) / 1400, 1), r = 90 * (1 - ch) + 8;
+      ctx.strokeStyle = `rgba(255,255,255,${.25 + ch * .55})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 7); ctx.stroke();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange", () => { last = performance.now(); });
 })();
 </script>
 </body>
