@@ -1,99 +1,165 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Halloween 👻</title>
+<title>هالووین 👻</title>
 <style>
+:root{--bg1:#38200c;--bg2:#100804;--orange:#ff8c20;--soft:#ffd4a2;--red:#d92b16;--dark-red:#a00000}
 *{box-sizing:border-box}
+html,body{height:100%}
 body{
- margin:0;min-height:100vh;overflow:hidden;
- background:radial-gradient(circle,#38200c,#100804 65%,#000);
- color:#ff8c20;font-family:tahoma;text-align:center;
- display:grid;place-items:center;
+  margin:0;overflow:hidden;
+  background:radial-gradient(circle,var(--bg1),var(--bg2) 65%,#000);
+  color:var(--orange);font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;text-align:center;
+  display:grid;place-items:center;
 }
-.container{z-index:2;padding:25px}
-h1{font-size:32px;text-shadow:0 0 20px orange}
-.ghost{font-size:100px;animation:float 2s infinite ease-in-out}
+.container{position:relative;z-index:2;padding:25px;max-width:560px}
+h1{font-size:clamp(22px,6vw,32px);text-shadow:0 0 20px orange;margin:0 0 10px}
+.ghost{font-size:100px;animation:float 2s infinite ease-in-out;display:inline-block}
 @keyframes float{50%{transform:translateY(-18px) rotate(5deg)}}
-.pumpkin{font-size:65px;margin:15px}
-p{color:#ffd4a2;line-height:2}
+.pumpkin{font-size:60px;margin:10px 0}
+p{color:var(--soft);line-height:2;min-height:2em;margin:8px 0 14px}
 button{
- padding:15px 25px;border:0;border-radius:15px;
- background:#d92b16;color:white;font-size:17px;
- margin:10px;cursor:pointer;box-shadow:0 0 20px #ff4b00;
+  padding:14px 26px;border:0;border-radius:15px;
+  background:var(--red);color:#fff;font:inherit;font-size:17px;
+  margin:8px;cursor:pointer;box-shadow:0 0 20px #ff4b00;
+  transition:transform .15s,box-shadow .15s;
 }
-#stop{background:#a00000}
-body.active{animation:shake .15s infinite}
+button:hover{transform:scale(1.05)}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+#stop{background:var(--dark-red)}
+.container.active{animation:shake .15s infinite}
 @keyframes shake{
- 0%{transform:translate(0)}
- 25%{transform:translate(2px,-1px)}
- 50%{transform:translate(-2px,1px)}
- 75%{transform:translate(1px,2px)}
+  0%{transform:translate(0)}
+  25%{transform:translate(2px,-1px)}
+  50%{transform:translate(-2px,1px)}
+  75%{transform:translate(1px,2px)}
 }
 .fog{
- position:fixed;bottom:0;width:200%;height:130px;
- background:radial-gradient(ellipse,#7773,transparent 70%);
- animation:fog 8s linear infinite;pointer-events:none;
+  position:fixed;bottom:0;left:0;width:200%;height:130px;
+  background:radial-gradient(ellipse,rgba(119,119,119,.25),transparent 70%);
+  animation:fog 8s linear infinite;pointer-events:none;
 }
-@keyframes fog{to{transform:translateX(-40%)}}
+@keyframes fog{to{transform:translateX(40%)}}
+@media (prefers-reduced-motion:reduce){
+  .ghost,.fog,.container.active{animation:none}
+}
 </style>
 </head>
 <body>
-<div class="fog"></div>
-<div class="container">
-<h1>🎃 به دنیای تاریکی خوش آمدی 🎃</h1>
-<div class="ghost">👻</div>
-<div class="pumpkin">🎃 🕷️ 🎃</div>
-<p id="message">آماده‌ای؟ ...</p>
-<button onclick="start()">شروع صدا 👻</button>
-<br>
-<button id="stop" onclick="stop()">نجاتم بده! 🛑</button>
-</div>
+<div class="fog" aria-hidden="true"></div>
+<main class="container" id="box">
+  <h1>🎃 به دنیای تاریکی خوش آمدی 🎃</h1>
+  <div class="ghost" aria-hidden="true">👻</div>
+  <div class="pumpkin" aria-hidden="true">🎃 🕷️ 🎃</div>
+  <p id="message" aria-live="polite">آماده‌ای؟ ...</p>
+  <button id="start" type="button">شروع صدا 👻</button>
+  <br>
+  <button id="stop" type="button" disabled>نجاتم بده! 🛑</button>
+</main>
 
 <script>
-let running=false;
-let timer=null;
+(() => {
+  const $ = id => document.getElementById(id);
+  const box = $("box"), msg = $("message"), startBtn = $("start"), stopBtn = $("stop");
+  const synth = window.speechSynthesis;
+  const AC = window.AudioContext || window.webkitAudioContext;
 
-function speak(){
- if(!running)return;
+  let running = false, timer = null, voice = null, audio = null;
 
- const utterance=new SpeechSynthesisUtterance("آدمشو...");
- utterance.lang="fa-IR";
- utterance.rate=0.72;
- utterance.pitch=0.55;
- utterance.volume=0.65;
+  /* انتخاب صدای فارسی؛ اگر نبود، صدای پیش‌فرض */
+  const pickVoice = () => {
+    if (!synth) return;
+    const list = synth.getVoices();
+    voice = list.find(v => v.lang.toLowerCase().startsWith("fa")) || null;
+  };
+  if (synth) {
+    pickVoice();
+    synth.addEventListener("voiceschanged", pickVoice);
+  }
 
- utterance.onend=()=>{
-   if(running) timer=setTimeout(speak,500);
- };
+  /* صدای زمینه‌ی ترسناک با Web Audio (بدون فایل خارجی) */
+  const startDrone = () => {
+    if (!AC || audio) return;
+    try {
+      const ctx = new AC();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.05;
+      gain.connect(ctx.destination);
+      const oscs = [55, 58.3].map(f => {
+        const o = ctx.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.value = f;
+        o.connect(gain);
+        o.start();
+        return o;
+      });
+      audio = { ctx, oscs };
+    } catch (e) { audio = null; }
+  };
+  const stopDrone = () => {
+    if (!audio) return;
+    try { audio.oscs.forEach(o => o.stop()); audio.ctx.close(); } catch (e) {}
+    audio = null;
+  };
 
- speechSynthesis.speak(utterance);
-}
+  const lines = ["آدمشو...", "آدمشو... آدمشو...", "اینجا کسی هست؟"];
 
-function start(){
- if(running)return;
- running=true;
- document.body.classList.add("active");
- document.getElementById("message").innerText=
- "آدمشو... آدمشو... 👻";
- speak();
-}
+  const speak = () => {
+    if (!running || !synth) return;
+    const u = new SpeechSynthesisUtterance(lines[Math.floor(Math.random() * lines.length)]);
+    u.lang = "fa-IR";
+    if (voice) u.voice = voice;
+    u.rate = 0.72;
+    u.pitch = 0.55;
+    u.volume = 0.65;
+    u.onend = () => { if (running) timer = setTimeout(speak, 700); };
+    u.onerror = e => {
+      if (!running || e.error === "canceled" || e.error === "interrupted") return;
+      timer = setTimeout(speak, 1500);
+    };
+    synth.speak(u);
+  };
 
-function stop(){
- running=false;
- clearTimeout(timer);
- speechSynthesis.cancel();
- document.body.classList.remove("active");
- document.getElementById("message").innerText=
- "فعلاً نجات پیدا کردی! 🎃";
-}
+  const start = () => {
+    if (running) return;
+    running = true;
+    box.classList.add("active");
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    stopBtn.focus();
+    msg.textContent = "آدمشو... آدمشو... 👻";
+    startDrone();
+    if (synth) {
+      synth.cancel();
+      speak();
+    } else {
+      msg.textContent = "مرورگرت صدای گفتار ندارد، ولی صدای ترسناک پخش می‌شود 👻";
+    }
+  };
 
-document.addEventListener("keydown",e=>{
- if(e.key==="Escape")stop();
-});
+  const stop = () => {
+    if (!running) return;
+    running = false;
+    clearTimeout(timer);
+    if (synth) synth.cancel();
+    stopDrone();
+    box.classList.remove("active");
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    startBtn.focus();
+    msg.textContent = "فعلاً نجات پیدا کردی! 🎃";
+  };
 
+  startBtn.addEventListener("click", start);
+  stopBtn.addEventListener("click", stop);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") stop(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+  window.addEventListener("pagehide", stop);
+})();
 </script>
 </body>
 </html>
